@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎄 Świąteczny Kalendarz Adwentowy 🧮</title>
+  <!-- Ikona strony (favicon) na pełnym, jednolitym tle -->
+  <link rel="icon" type="image/png" href="ikona.png" />
+  <meta name="theme-color" content="#F5B346">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Mountains+of+Christmas:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0a1628;
+      --bg-mid: #0f2a1f;
+      --gold: #d4af37;
+      --gold-light: #f0e68c;
+      --wood: #5c3a21;
+      --wood-light: #8b5a2b;
+      --snow: #e8f4f8;
+      --accent-red: #c41e3a;
+      --accent-green: #1a5c3a;
+      --glass: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.25);
+      --msg-locked-bg: rgba(30, 22, 28, 0.92);
+      --msg-locked-border: rgba(196, 30, 58, 0.7);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--bg-deep) 0%, #0d1f2d 40%, var(--bg-mid) 100%);
+      font-family: 'Nunito', sans-serif;
+      color: var(--snow);
+      overflow-x: hidden;
+      position: relative;
+      perspective: 1200px;
+    }
+
+    #snow-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+    .lights {
+      position: relative; z-index: 10;
+      display: flex; justify-content: center; gap: 18px;
+      padding: 12px 8px 0; flex-wrap: wrap;
+    }
+
+    .bulb {
+      width: 14px; height: 18px; border-radius: 50% 50% 40% 40%;
+      position: relative;
+      animation: twinkle 2.4s ease-in-out infinite;
+      box-shadow: 0 0 12px currentColor, 0 0 24px currentColor;
+    }
+    .bulb::before {
+      content: ''; position: absolute; top: -6px; left: 50%;
+      transform: translateX(-50%); width: 6px; height: 6px;
+      background: #333; border-radius: 2px;
+    }
+    .bulb:nth-child(5n+1) { color: #ff6b6b; background: #ff6b6b; animation-delay: 0s; }
+    .bulb:nth-child(5n+2) { color: #ffd93d; background: #ffd93d; animation-delay: 0.3s; }
+    .bulb:nth-child(5n+3) { color: #6bcb77; background: #6bcb77; animation-delay: 0.6s; }
+    .bulb:nth-child(5n+4) { color: #4d96ff; background: #4d96ff; animation-delay: 0.9s; }
+    .bulb:nth-child(5n+5) { color: #ff9a3c; background: #ff9a3c; animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; filter: brightness(1); }
+      50% { opacity: 0.55; filter: brightness(0.7); }
+    }
+
+    header {
+      position: relative; z-index: 10; text-align: center; padding: 18px 16px 14px;
+    }
+    header h1 {
+      font-family: 'Mountains of Christmas', cursive;
+      font-size: clamp(1.9rem, 5vw, 3.2rem);
+      color: var(--gold-light);
+      text-shadow: 0 0 20px rgba(212, 175, 55, 0.5), 0 2px 4px rgba(0,0,0,0.4);
+    }
+    header p {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(0.85rem, 2vw, 1.05rem);
+      color: rgba(232, 244, 248, 0.75); margin-top: 6px;
+    }
+
+    .calendar-wrap {
+      position: relative; z-index: 5; max-width: 980px; margin: 0 auto; padding: 12px 16px 20px;
+    }
+    .calendar {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; transform-style: preserve-3d;
+    }
+    @media (max-width: 820px) { .calendar { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
+    @media (max-width: 520px) { .calendar { grid-template-columns: repeat(3, 1fr); gap: 10px; } }
+    @media (max-width: 360px) { .calendar { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ===== DOOR ===== */
+    .door {
+      aspect-ratio: 1;
+      perspective: 1200px;
+      cursor: pointer;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .door.day-24 { grid-column: span 2; grid-row: span 2; }
+    @media (max-width: 520px) {
+      .door.day-24 { grid-column: span 1; grid-row: span 1; }
+    }
+    .door:not(.locked):not(.open):hover {
+      transform: translateY(-6px) scale(1.04);
+    }
+
+    .door-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.4, 0.0, 0.2, 1);
+    }
+    .door.open .door-inner {
+      transform: rotateY(-180deg);
+    }
+
+    .door-front, .door-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .door-front {
+      background: linear-gradient(145deg, #6b4226 0%, #4a2c17 45%, #3d2414 100%);
+      border: 2px solid var(--gold);
+      box-shadow:
+        0 8px 20px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.15),
+        inset 0 -2px 6px rgba(0,0,0,0.3),
+        0 0 0 1px rgba(212,175,55,0.25);
+      transition: box-shadow 0.35s, filter 0.35s;
+      z-index: 2;
+    }
+    .door:not(.locked):not(.open):hover .door-front {
+      box-shadow:
+        0 12px 28px rgba(0,0,0,0.55),
+        0 0 22px rgba(212,175,55,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.2),
+        inset 0 -2px 6px rgba(0,0,0,0.25);
+    }
+    .door-front .day-num {
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: clamp(1.3rem, 3.5vw, 2rem);
+      color: var(--gold-light);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      z-index: 2;
+    }
+    .door.day-24 .door-front {
+      background: linear-gradient(145deg, #7a4a1e 0%, #5c3515 50%, #4a2a12 100%);
+      border-color: #ffd700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55), 0 0 30px rgba(255, 215, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.18);
+    }
+    .door.day-24 .day-num { font-size: clamp(1.8rem, 4.5vw, 2.8rem); color: #ffe566; }
+
+    /* Locked */
+    .door.locked { cursor: not-allowed; }
+    .door.locked .door-front {
+      filter: grayscale(0.75) brightness(0.55);
+      border-color: #666;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .door.locked .day-num { color: #999; text-shadow: none; }
+    .lock-icon {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 22px;
+      height: 22px;
+      z-index: 4;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .lock-icon svg { width: 100%; height: 100%; }
+
+    .door-icon {
+      position: absolute;
+      opacity: 0.35;
+      width: 55%;
+      height: 55%;
+      bottom: 8%;
+      right: 5%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .door.locked .door-icon { opacity: 0.2; }
+    .door-icon svg { width: 100%; height: 100%; }
+
+    .ribbon {
+      position: absolute;
+      top: -2px;
+      right: 8px;
+      width: 18px;
+      height: 28px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .ribbon::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--accent-red);
+      clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+    }
+    .ribbon::after {
+      content: '';
+      position: absolute;
+      top: 4px; left: 50%;
+      transform: translateX(-50%);
+      width: 10px; height: 6px;
+      background: #fff; border-radius: 2px; opacity: 0.6;
+    }
+
+    .door-back {
+      background: linear-gradient(160deg, #1a3a2a 0%, #0f2a1f 100%);
+      border: 2px solid rgba(212,175,55,0.55);
+      transform: rotateY(180deg);
+      padding: 8px 6px;
+      text-align: center;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+      z-index: 1;
+    }
+    .door-back .surprise {
+      font-size: clamp(0.58rem, 1.45vw, 0.78rem);
+      line-height: 1.3;
+      color: var(--snow);
+      opacity: 0;
+      transition: opacity 0.4s 0.45s;
+      padding: 0 2px;
+      word-break: break-word;
+    }
+    .door.open .door-back .surprise { opacity: 1; }
+    .door-back .surprise-icon {
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      margin-bottom: 3px;
+    }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(5, 12, 22, 0.75);
+      backdrop-filter: blur(8px); z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; padding: 16px;
+    }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+
+    .modal {
+      background: rgba(20, 40, 50, 0.72); backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border); border-radius: 20px;
+      padding: 28px 24px 22px; max-width: 420px; width: 100%;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55), 0 0 40px rgba(212,175,55,0.18);
+      text-align: center;
+      transform: scale(0.88) translateY(24px) rotateX(8deg);
+      transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+      position: relative; transform-style: preserve-3d;
+    }
+    .modal-overlay.active .modal { transform: scale(1) translateY(0) rotateX(0deg); }
+    .modal.shake { animation: shake 0.45s ease-in-out; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    .modal-header {
+      display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 16px;
+    }
+    .modal-header .icon { font-size: 1.8rem; }
+    .modal-header h2 { font-family: 'Cinzel', serif; font-size: 1.35rem; color: var(--gold-light); }
+
+    .modal-task {
+      font-size: 1.25rem; font-weight: 600; margin: 18px 0 14px; color: #fff;
+      line-height: 1.4; min-height: 2.8em;
+    }
+    .modal-input {
+      width: 100%; max-width: 200px; padding: 12px 16px; font-size: 1.2rem;
+      font-family: 'Nunito', sans-serif; text-align: center;
+      border: 2px solid rgba(212,175,55,0.4); border-radius: 12px;
+      background: rgba(0,0,0,0.3); color: #fff; outline: none; transition: border-color 0.25s;
+    }
+    .modal-input:focus { border-color: var(--gold); }
+
+    .modal-actions {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px;
+    }
+    .btn {
+      font-family: 'Nunito', sans-serif; font-weight: 600; font-size: 0.95rem;
+      padding: 10px 22px; border-radius: 25px; border: none; cursor: pointer; transition: all 0.25s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold) 0%, #b8860b 100%); color: #1a1200;
+    }
+    .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-hint {
+      background: transparent; border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.8);
+    }
+    .btn-hint:hover { background: rgba(255,255,255,0.1); }
+    .btn-close {
+      position: absolute; top: 12px; right: 14px; background: transparent; border: none;
+      color: rgba(255,255,255,0.7); font-size: 1.6rem; cursor: pointer; line-height: 1;
+      transition: color 0.2s, transform 0.2s;
+    }
+    .btn-close:hover { color: #fff; transform: scale(1.15); }
+
+    .hint-text {
+      margin-top: 12px; font-size: 0.9rem; color: var(--gold-light);
+      opacity: 0; max-height: 0; overflow: hidden; transition: all 0.3s;
+    }
+    .hint-text.visible { opacity: 1; max-height: 60px; }
+    .error-msg { color: #ff8a8a; font-size: 0.9rem; margin-top: 10px; min-height: 1.3em; }
+
+    .modal.surprise-view .modal-task,
+    .modal.surprise-view .modal-input,
+    .modal.surprise-view .modal-actions,
+    .modal.surprise-view .error-msg,
+    .modal.surprise-view .hint-text { display: none; }
+
+    .surprise-content { display: none; padding: 10px 0 6px; }
+    .modal.surprise-view .surprise-content { display: block; }
+    .surprise-content .big-icon { font-size: 2.8rem; margin-bottom: 12px; }
+    .surprise-content p { font-size: 1.1rem; line-height: 1.45; color: var(--snow); }
+
+    /* ===== LOCKED ALERT MODAL (środek ekranu, zamykany X, tło zablokowania) ===== */
+    .lock-modal-overlay {
+      position: fixed; inset: 0; background: rgba(5, 12, 22, 0.82);
+      backdrop-filter: blur(10px); z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transition: opacity 0.28s, visibility 0.28s; padding: 16px;
+    }
+    .lock-modal-overlay.active { opacity: 1; visibility: visible; }
+
+    .lock-modal {
+      background: var(--msg-locked-bg);
+      backdrop-filter: blur(18px);
+      border: 2px solid var(--msg-locked-border);
+      border-radius: 20px;
+      padding: 32px 26px 26px;
+      max-width: 380px; width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0,0,0,0.6), 0 0 35px rgba(196, 30, 58, 0.3);
+      position: relative;
+      transform: scale(0.88);
+      transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .lock-modal-overlay.active .lock-modal { transform: scale(1); }
+    .lock-modal .lock-big-icon { font-size: 2.8rem; margin-bottom: 10px; }
+    .lock-modal h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.25rem;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+    .lock-modal p {
+      font-size: 1.05rem;
+      line-height: 1.45;
+      color: #ffd6d6;
+    }
+
+    /* ===== PROGRESS & AUDIO CONTROLS ===== */
+    .status-panel {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      margin: 5px auto 15px; gap: 8px; max-width: 340px;
+    }
+    .progress-wrap {
+      width: 100%; background: rgba(255,255,255,0.1);
+      border-radius: 15px; border: 1px solid var(--glass-border);
+      height: 22px; overflow: hidden; position: relative;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .progress-bar {
+      height: 100%; background: linear-gradient(90deg, var(--gold) 0%, #b8860b 100%);
+      width: 0%; transition: width 0.4s ease;
+      box-shadow: 0 0 10px rgba(212,175,55,0.4);
+    }
+    .progress-text {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .btn-audio {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      color: var(--gold-light); font-size: 1.2rem; padding: 6px 10px;
+      border-radius: 50%; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-audio:hover { background: rgba(255,255,255,0.2); transform: scale(1.05); }
+
+    /* ===== FINAL REWARD ===== */
+    .reward-overlay {
+      position: fixed; inset: 0; background: rgba(5, 10, 20, 0.85);
+      backdrop-filter: blur(10px); z-index: 300;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; padding: 16px;
+    }
+    .reward-overlay.active { opacity: 1; visibility: visible; }
+
+    .reward-card {
+      background: linear-gradient(160deg, rgba(40, 30, 10, 0.92) 0%, rgba(20, 40, 30, 0.92) 100%);
+      border: 3px solid var(--gold); border-radius: 24px;
+      padding: 36px 28px 28px; max-width: 460px; width: 100%; text-align: center;
+      box-shadow: 0 0 60px rgba(212, 175, 55, 0.35), 0 25px 50px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+      transform: scale(0.7) rotateY(-15deg);
+      transition: transform 0.7s cubic-bezier(0.34, 1.3, 0.64, 1);
+      position: relative; overflow: hidden;
+    }
+    .reward-overlay.active .reward-card { transform: scale(1) rotateY(0deg); }
+
+    .reward-card::before {
+      content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+      background: conic-gradient(from 0deg, transparent, rgba(212,175,55,0.08), transparent 30%);
+      animation: shine 6s linear infinite;
+    }
+    @keyframes shine { to { transform: rotate(360deg); } }
+
+    .reward-badge {
+      width: 120px; height: 120px; margin: 0 auto 18px; position: relative; z-index: 2;
+    }
+    .reward-badge svg { width: 100%; height: 100%; filter: drop-shadow(0 0 12px rgba(212,175,55,0.6)); }
+
+    .reward-card h2 {
+      font-family: 'Mountains of Christmas', cursive; font-size: 2rem; color: var(--gold-light);
+      margin-bottom: 8px; position: relative; z-index: 2;
+      text-shadow: 0 0 20px rgba(212,175,55,0.5);
+    }
+    .reward-card .subtitle {
+      font-family: 'Cinzel', serif; font-size: 1.05rem; color: #ffe566;
+      margin-bottom: 16px; position: relative; z-index: 2;
+    }
+    .reward-card p {
+      font-size: 1rem; line-height: 1.5; color: rgba(232,244,248,0.9);
+      margin-bottom: 22px; position: relative; z-index: 2;
+    }
+    .reward-card .btn { position: relative; z-index: 2; }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 250; }
+
+    footer {
+      position: relative; z-index: 5; text-align: center; padding: 8px 16px 24px;
+      font-size: 0.8rem; color: rgba(232, 244, 248, 0.4);
+      cursor: pointer;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="lights" id="lights"></div>
+
+  <header>
+    <h1>🎄 Kalendarz Adwentowy 🎄</h1>
+    <p>Rozwiązuj zadania po kolei i odkrywaj niespodzianki!</p>
+  </header>
+
+  <!-- Panel statusu: Licznik postępu i sterowanie audio -->
+  <div class="status-panel">
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+      <div class="progress-text" id="progress-text">0 / 24 okienek</div>
+    </div>
+    <button class="btn-audio" id="btn-audio" title="Włącz/Wyłącz dźwięk">🔊</button>
+  </div>
+
+  <div class="calendar-wrap">
+    <div class="calendar" id="calendar"></div>
+  </div>
+
+  <footer>
+    Wesołych Świąt! · Postęp zapisywany lokalnie
+  </footer>
+
+  <!-- Locked Alert Modal (środek ekranu, zamykany X) -->
+  <div class="lock-modal-overlay" id="lock-modal-overlay">
+    <div class="lock-modal">
+      <button class="btn-close" id="btn-lock-close" aria-label="Zamknij">×</button>
+      <div class="lock-big-icon">🔒</div>
+      <h3>Okienko zablokowane</h3>
+      <p id="lock-modal-msg">To okienko nie jest jeszcze dostępne!</p>
+    </div>
+  </div>
+
+  <!-- Task / Surprise Modal -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="btn-close" id="btn-close" aria-label="Zamknij">×</button>
+      <div class="modal-header">
+        <span class="icon" id="modal-icon">🧮</span>
+        <h2 id="modal-title">Dzień 1</h2>
+      </div>
+      <div class="modal-task" id="modal-task"></div>
+      <input type="text" class="modal-input" id="modal-input" placeholder="Odpowiedź" autocomplete="off" />
+      <div class="error-msg" id="error-msg"></div>
+      <div class="hint-text" id="hint-text"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-check">Sprawdź</button>
+        <button class="btn btn-hint" id="btn-hint">Podpowiedź</button>
+      </div>
+      <div class="surprise-content" id="surprise-content">
+        <div class="big-icon" id="surprise-icon">✨</div>
+        <p id="surprise-text"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Reward -->
+  <div class="reward-overlay" id="reward-overlay">
+    <div class="reward-card">
+      <div class="reward-badge">
+        <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="60" r="54" stroke="#d4af37" stroke-width="4" fill="rgba(212,175,55,0.12)"/>
+          <circle cx="60" cy="60" r="42" stroke="#f0e68c" stroke-width="2" fill="none"/>
+          <path d="M60 22 L68 48 H96 L74 64 L82 92 L60 76 L38 92 L46 64 L24 48 H52 Z" fill="#ffd700"/>
+          <text x="60" y="108" text-anchor="middle" font-family="Cinzel, serif" font-size="9" fill="#f0e68c">MISTRZ</text>
+        </svg>
+      </div>
+      <h2>Gratulacje!</h2>
+      <div class="subtitle">Mistrz Świątecznej Matematyki</div>
+      <p>
+        Udało Ci się rozwiązać wszystkie 24 zadania!<br>
+        Jesteś prawdziwym mistrzem świątecznych zagadek.<br>
+        Życzymy magicznych i radosnych Świąt!
+      </p>
+      <button class="btn btn-primary" id="btn-reward-close">Zamknij</button>
+    </div>
+  </div>
+
+  <script>
+    // ========== DATA ==========
+    const problems = [
+      { day: 1,  task: "7 + 5 = ?", answer: "12", hint: "Dodaj 7 + 3 = 10, potem +2." },
+      { day: 2,  task: "15 − 8 = ?", answer: "7", hint: "15 − 5 = 10, potem 10 − 3 = 7." },
+      { day: 3,  task: "6 × 4 = ?", answer: "24", hint: "6 + 6 + 6 + 6 = 24." },
+      { day: 4,  task: "36 ÷ 6 = ?", answer: "6", hint: "6 × 6 = 36." },
+      { day: 5,  task: "9 + 8 − 3 = ?", answer: "14", hint: "9 + 8 = 17, 17 − 3 = 14." },
+      { day: 6,  task: "5² = ?", answer: "25", hint: "5 do kwadratu to 5 × 5." },
+      { day: 7,  task: "48 ÷ 8 = ?", answer: "6", hint: "8 × 6 = 48." },
+      { day: 8,  task: "√49 = ?", answer: "7", hint: "Jaka liczba pomnożona przez siebie daje 49?" },
+      { day: 9,  task: "3 × 7 + 4 = ?", answer: "25", hint: "Mnożenie pierwsze: 21 + 4 = 25." },
+      { day: 10, task: "2³ = ?", answer: "8", hint: "2 do trzeciej potęgi to 2 × 2 × 2." },
+      { day: 11, task: "100 − 37 = ?", answer: "63", hint: "100 − 30 = 70, 70 − 7 = 63." },
+      { day: 12, task: "√81 = ?", answer: "9", hint: "9 × 9 = 81." },
+      { day: 13, task: "(12 + 8) ÷ 4 = ?", answer: "5", hint: "Nawias pierwszy: 20, 20 ÷ 4 = 5." },
+      { day: 14, task: "4³ = ?", answer: "64", hint: "4 do trzeciej potęgi to 4 × 4 × 4 = 16 × 4." },
+      { day: 15, task: "7 × 8 − 15 = ?", answer: "41", hint: "7 × 8 = 56, 56 − 15 = 41." },
+      { day: 16, task: "∛27 = ?", answer: "3", hint: "Jaka liczba pomnożona przez siebie trzy razy daje 27?" },
+      { day: 17, task: "5² + 3² = ?", answer: "34", hint: "25 + 9 = 34." },
+      { day: 18, task: "144 ÷ 12 = ?", answer: "12", hint: "12 × 12 = 144." },
+      { day: 19, task: "√64 + 6 = ?", answer: "14", hint: "√64 = 8, 8 + 6 = 14." },
+      { day: 20, task: "3⁴ = ?", answer: "81", hint: "3 do czwartej potęgi to 9 × 9 = 81." },
+      { day: 21, task: "(15 − 3) × 2 + 5 = ?", answer: "29", hint: "Nawias: 12, mnożenie: 24, dodawanie: 29." },
+      { day: 22, task: "∛64 = ?", answer: "4", hint: "4 do trzeciej potęgi: 4 × 4 × 4 = 64." },
+      { day: 23, task: "2⁵ − 7 = ?", answer: "25", hint: "2 do piątej potęgi: 32, 32 − 7 = 25." },
+      { day: 24, task: "√100 + ∛8 + 2² = ?", answer: "16", hint: "√100=10, ∛8=2, 2²=4. 10+2+4=16." }
+    ];
+
+    const surprises = [
+      { day: 1,  text: "🎄 Wesołego Adwentu! Życzymy dużo radości i spokoju." },
+      { day: 2,  text: "❄️ Śnieg nie jest biały, lecz przezroczysty. Kolor to złudzenie!" },
+      { day: 3,  text: "⭐ Uśmiechnij się dziś do kogoś bliskiego." },
+      { day: 4,  text: "🎁 Każdy dzień grudnia to mały prezent. Wykorzystaj go dobrze!" },
+      { day: 5,  text: "🕯️ Mały płomień rozprasza największą ciemność. Pamiętaj o tym." },
+      { day: 6,  text: "🦌 Renifery potrafią widzieć światło ultrafioletowe!" },
+      { day: 7,  text: "✨ Małe sukcesy budują wielką pewność siebie. Trzymaj tak dalej!" },
+      { day: 8,  text: "🍪 Pierniczki pachną magią świąt i dzieciństwem." },
+      { day: 9,  text: "🌟 Niech Twoje serce będzie pełne ciepła jak kominek w zimie." },
+      { day: 10, text: "🔔 Dzwonki świąteczne wołają o chwilę wytchnienia." },
+      { day: 11, text: "🎄 Pierwszy kalendarz adwentowy powstał w Niemczech." },
+      { day: 12, text: "💫 Jesteś w połowie drogi! Święta już coraz bliżej." },
+      { day: 13, text: "🕯️ Życzymy spokoju w codziennym zabieganiu." },
+      { day: 14, text: "🎁 Najlepszym prezentem dla kogoś jest Twoja obecność." },
+      { day: 15, text: "❄️ Każdy płatek śniegu ma niepowtarzalny, unikalny kształt." },
+      { day: 16, text: "⭐ Niech magia świąt napełni Cię optymizmem." },
+      { day: 17, text: "🦌 Oby Twoje marzenia spełniały się jak w bajce." },
+      { day: 18, text: "🎄 Przygotowania do Wigilii to też część świątecznej magii." },
+      { day: 19, text: "✨ Jesteś mądrzejszy niż myślisz. Wierzymy w Twoje matematyczne umiejętności!" },
+      { day: 20, text: "🔔 W Polsce tradycją jest łamanie się opłatkiem przy wigilijnym stole." },
+      { day: 21, text: "🌟 Życzymy Świąt pełnych miłości i śmiechu." },
+      { day: 22, text: "🍪 To już prawie koniec! Zostały tylko dwa zadania." },
+      { day: 23, text: "💫 Jutro Wigilia! Przygotuj serce na ten wyjątkowy wieczór." },
+      { day: 24, text: "🎄✨ WESOŁYCH ŚWIĄT! Niech radość i miłość wypełnią Twój dom. Dziękujemy za wspólny adwent!" }
+    ];
+
+    const icons = {
+      tree: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 4 L48 28 H40 L52 44 H12 L24 28 H16 Z" fill="#2d6a4f"/><rect x="28" y="44" width="8" height="12" fill="#5c3a21"/></svg>`,
+      snowflake: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8v48M16 16l32 32M48 16L16 48M8 32h48" stroke="#a8d8ea" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#a8d8ea"/></svg>`,
+      bauble: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="36" r="20" fill="#c41e3a"/><rect x="28" y="10" width="8" height="8" rx="1" fill="#d4af37"/><path d="M28 14h8" stroke="#d4af37" stroke-width="2"/></svg>`,
+      bell: `<svg viewBox="0 0 64 64" fill="none"><path d="M20 40c0-12 4-24 12-24s12 12 12 24" fill="#d4af37"/><path d="M16 40h32v4H16z" fill="#d4af37"/><circle cx="32" cy="48" r="4" fill="#c41e3a"/></svg>`,
+      star: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 6l6 18h20l-16 12 6 18-16-12-16 12 6-18-16-12h20z" fill="#ffd700"/></svg>`,
+      gift: `<svg viewBox="0 0 64 64" fill="none"><rect x="12" y="28" width="40" height="28" rx="2" fill="#c41e3a"/><rect x="28" y="28" width="8" height="28" fill="#d4af37"/><rect x="12" y="36" width="40" height="6" fill="#d4af37"/><path d="M32 28c-6-10-16-8-16 0h16zm0 0c6-10 16-8 16 0H32z" fill="#2d6a4f"/></svg>`,
+      reindeer: `<svg viewBox="0 0 64 64" fill="none"><ellipse cx="32" cy="40" rx="14" ry="12" fill="#8b5a2b"/><circle cx="32" cy="24" r="10" fill="#8b5a2b"/><path d="M22 16l-8-10M42 16l8-10M20 12l-6-4M44 12l6-4" stroke="#5c3a21" stroke-width="2"/><circle cx="28" cy="22" r="2" fill="#1a1a1a"/><circle cx="36" cy="22" r="2" fill="#1a1a1a"/></svg>`,
+      gingerbread: `<svg viewBox="0 0 64 64" fill="none"><path d="M32 8c-8 0-14 8-14 18 0 6 2 10 4 14l-4 16h8l2-8h8l2 8h8l-4-16c2-4 4-8 4-14 0-10-6-18-14-18z" fill="#c4a35a"/><circle cx="26" cy="24" r="2" fill="#5c3a21"/><circle cx="38" cy="24" r="2" fill="#5c3a21"/><path d="M26 32h12" stroke="#c41e3a" stroke-width="2" stroke-linecap="round"/></svg>`
+    };
+
+    const lockSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.5" fill="#ccc"/></svg>`;
+    const iconKeys = Object.keys(icons);
+
+    // ========== STATE ==========
+    let opened = [];
+    let audioEnabled = true;
+    try {
+      const raw = JSON.parse(localStorage.getItem('adventOpenedV2') || '[]');
+      if (Array.isArray(raw)) {
+        opened = raw.map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 24);
+      }
+      const rawAudio = localStorage.getItem('adventAudioV2');
+      if (rawAudio !== null) {
+        audioEnabled = rawAudio === 'true';
+      }
+    } catch (e) {
+      opened = [];
+      audioEnabled = true;
+    }
+
+    let currentDay = null;
+    let isSurpriseView = false;
+
+    const doorOrder = [7, 14, 3, 19, 1, 22, 11, 5, 16, 9, 24, 2, 18, 13, 6, 20, 8, 23, 4, 15, 10, 17, 12, 21];
+
+    // ========== DATE LIMIT HELPER ==========
+    function getMaxAllowedDayByDate() {
+      const now = new Date();
+      const month = now.getMonth(); // 11 = grudzień
+      if (month !== 11) return 24;
+      return Math.min(24, now.getDate());
+    }
+
+    // ========== AUDIO ==========
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, duration, type = 'sine', volume = 0.15) {
+      if (!audioEnabled) return;
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playOpenSound() {
+      playTone(523.25, 0.12, 'sine', 0.1);
+      setTimeout(() => playTone(659.25, 0.12, 'sine', 0.1), 80);
+      setTimeout(() => playTone(783.99, 0.25, 'sine', 0.12), 160);
+    }
+    function playSuccessSound() {
+      playTone(523.25, 0.1, 'triangle', 0.08);
+      setTimeout(() => playTone(659.25, 0.1, 'triangle', 0.08), 100);
+      setTimeout(() => playTone(783.99, 0.1, 'triangle', 0.08), 200);
+      setTimeout(() => playTone(1046.5, 0.3, 'triangle', 0.1), 300);
+    }
+    function playErrorSound() {
+      playTone(200, 0.15, 'sawtooth', 0.07);
+      setTimeout(() => playTone(150, 0.2, 'sawtooth', 0.07), 100);
+    }
+    function playClickSound() { playTone(600, 0.05, 'square', 0.05); }
+    function playRewardSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1568];
+      notes.forEach((n, i) => setTimeout(() => playTone(n, 0.2, 'triangle', 0.1), i * 130));
+    }
+
+    // ========== HELPERS ==========
+    function saveProgress() {
+      opened = [...new Set(opened.map(n => parseInt(n, 10)))]
+        .filter(n => !isNaN(n) && n >= 1 && n <= 24)
+        .sort((a, b) => a - b);
+      localStorage.setItem('adventOpenedV2', JSON.stringify(opened));
+      localStorage.setItem('adventAudioV2', audioEnabled);
+      updateProgressDisplay();
+    }
+
+    function getNextUnlockableDay() {
+      for (let d = 1; d <= 24; d++) {
+        if (!opened.includes(d)) return d;
+      }
+      return 25;
+    }
+
+    function isLocked(day) {
+      day = parseInt(day, 10);
+      if (opened.includes(day)) return false;
+
+      const maxDateDay = getMaxAllowedDayByDate();
+      if (day > maxDateDay) return true;
+
+      return day !== getNextUnlockableDay();
+    }
+
+    // ========== BUILD ==========
+    function buildLights() {
+      const container = document.getElementById('lights');
+      container.innerHTML = '';
+      for (let i = 0; i < 24; i++) {
+        const bulb = document.createElement('div');
+        bulb.className = 'bulb';
+        container.appendChild(bulb);
+      }
+    }
+
+    function buildCalendar() {
+      const cal = document.getElementById('calendar');
+      cal.innerHTML = '';
+      doorOrder.forEach((day, idx) => {
+        day = parseInt(day, 10);
+        const locked = isLocked(day);
+        const isOpen = opened.includes(day);
+
+        const door = document.createElement('div');
+        door.className = 'door'
+          + (day === 24 ? ' day-24' : '')
+          + (isOpen ? ' open' : '')
+          + (locked ? ' locked' : '');
+        door.dataset.day = String(day);
+
+        const iconKey = iconKeys[idx % iconKeys.length];
+        const hasRibbon = [3, 7, 12, 18, 21].includes(day);
+
+        door.innerHTML = `
+          <div class="door-inner">
+            <div class="door-front">
+              ${locked ? `<div class="lock-icon">${lockSvg}</div>` : ''}
+              ${hasRibbon && !locked ? '<div class="ribbon"></div>' : ''}
+              <span class="day-num">${day}</span>
+              <div class="door-icon">${icons[iconKey]}</div>
+            </div>
+            <div class="door-back">
+              <div class="surprise-icon">${day === 24 ? '🎄' : '✨'}</div>
+              <div class="surprise">${surprises.find(s => s.day === day).text}</div>
+            </div>
+          </div>
+        `;
+
+        door.addEventListener('click', () => handleDoorClick(day));
+        cal.appendChild(door);
+      });
+    }
+
+    function updateProgressDisplay() {
+      const count = opened.length;
+      const progressBar = document.getElementById('progress-bar');
+      const progressText = document.getElementById('progress-text');
+      const percentage = (count / 24) * 100;
+      progressBar.style.width = percentage + '%';
+      progressText.textContent = `${count} / 24 okienek`;
+    }
+
+    // ========== AUDIO CONTROL ==========
+    const btnAudio = document.getElementById('btn-audio');
+    function updateAudioBtn() {
+      btnAudio.textContent = audioEnabled ? '🔊' : '🔇';
+      btnAudio.title = audioEnabled ? 'Wyłącz dźwięk' : 'Włącz dźwięk';
+    }
+    btnAudio.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      updateAudioBtn();
+      saveProgress();
+      playTone(600, 0.04, 'square', 0.04);
+    });
+
+    // ========== RESET (Hidden Easter Egg: Triple Click footer) ==========
+    let footerClicks = 0;
+    let footerClickTimer = null;
+    document.querySelector('footer').addEventListener('click', () => {
+      footerClicks++;
+      clearTimeout(footerClickTimer);
+      if (footerClicks >= 3) {
+        if (confirm('🚀 TAJNY RESET! Czy na pewno wyczyścić cały postęp kalendarza?')) {
+          opened = [];
+          saveProgress();
+          buildCalendar();
+          buildLights();
+          playRewardSound();
+        }
+        footerClicks = 0;
+      } else {
+        footerClickTimer = setTimeout(() => footerClicks = 0, 800);
+      }
+    });
+
+    // ========== LOCK ALERT MODAL ==========
+    const lockModalOverlay = document.getElementById('lock-modal-overlay');
+    const lockModalMsg = document.getElementById('lock-modal-msg');
+    const btnLockClose = document.getElementById('btn-lock-close');
+
+    function showLockModal(msg) {
+      lockModalMsg.textContent = msg;
+      lockModalOverlay.classList.add('active');
+    }
+    btnLockClose.addEventListener('click', () => {
+      lockModalOverlay.classList.remove('active');
+      playClickSound();
+    });
+    lockModalOverlay.addEventListener('click', (e) => {
+      if (e.target === lockModalOverlay) lockModalOverlay.classList.remove('active');
+    });
+
+    let clickLock = false;
+
+    function handleDoorClick(day) {
+      day = parseInt(day, 10);
+
+      if (clickLock) return;
+      const rewardEl = document.getElementById('reward-overlay');
+      if (
+        overlay.classList.contains('active') ||
+        lockModalOverlay.classList.contains('active') ||
+        (rewardEl && rewardEl.classList.contains('active'))
+      ) return;
+
+      if (isLocked(day)) {
+        const maxDateDay = getMaxAllowedDayByDate();
+        if (day > maxDateDay) {
+          showLockModal(`To okienko odblokuje się dopiero ${day} grudnia! 📅`);
+        } else {
+          showLockModal(`Rozwiąż najpierw poprzednie zadania! 🧮`);
+        }
+        playErrorSound();
+        return;
+      }
+
+      clickLock = true;
+      setTimeout(() => { clickLock = false; }, 400);
+
+      playClickSound();
+
+      if (opened.includes(day)) {
+        showSurpriseModal(day);
+      } else {
+        openTaskModal(day);
+      }
+    }
+
+    // ========== TASK / SURPRISE MODAL ==========
+    const overlay = document.getElementById('modal-overlay');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalIcon = document.getElementById('modal-icon');
+    const modalTask = document.getElementById('modal-task');
+    const modalInput = document.getElementById('modal-input');
+    const errorMsg = document.getElementById('error-msg');
+    const hintText = document.getElementById('hint-text');
+    const btnCheck = document.getElementById('btn-check');
+    const btnHint = document.getElementById('btn-hint');
+    const btnClose = document.getElementById('btn-close');
+    const surpriseIcon = document.getElementById('surprise-icon');
+    const surpriseText = document.getElementById('surprise-text');
+
+    function openTaskModal(day) {
+      currentDay = parseInt(day, 10);
+      isSurpriseView = false;
+      modal.classList.remove('surprise-view');
+      const prob = problems.find(p => p.day === currentDay);
+      modalTitle.textContent = `Dzień ${currentDay} (Zadanie)`;
+      modalIcon.textContent = '🧮';
+      modalTask.textContent = prob.task;
+      modalInput.value = '';
+      errorMsg.textContent = '';
+      hintText.textContent = `Podpowiedź: ${prob.hint}`;
+      hintText.classList.remove('visible');
+      overlay.classList.add('active');
+      setTimeout(() => modalInput.focus(), 320);
+    }
+
+    function showSurpriseModal(day) {
+      currentDay = parseInt(day, 10);
+      isSurpriseView = true;
+      modal.classList.add('surprise-view');
+      const sur = surprises.find(s => s.day === currentDay);
+      modalTitle.textContent = `Dzień ${currentDay} (Niespodzianka)`;
+      modalIcon.textContent = currentDay === 24 ? '🎄' : '✨';
+      surpriseIcon.textContent = currentDay === 24 ? '🎄' : '✨';
+      surpriseText.textContent = sur.text;
+      overlay.classList.add('active');
+    }
+
+    function closeModal() {
+      overlay.classList.remove('active');
+      currentDay = null;
+      isSurpriseView = false;
+    }
+
+    btnClose.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    btnHint.addEventListener('click', () => { hintText.classList.add('visible'); playClickSound(); });
+    btnCheck.addEventListener('click', checkAnswer);
+    modalInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkAnswer();
+      if (e.key === 'Escape') closeModal();
+    });
+
+    function normalizeAnswer(val) {
+      return String(val).trim().replace(',', '.').replace(/\s+/g, '');
+    }
+
+    function checkAnswer() {
+      if (currentDay === null || isSurpriseView) return;
+      const prob = problems.find(p => p.day === currentDay);
+      if (!prob) return;
+
+      const userAns = normalizeAnswer(modalInput.value);
+      const correct = normalizeAnswer(prob.answer);
+
+      if (userAns === correct || parseFloat(userAns) === parseFloat(correct)) {
+        playSuccessSound();
+        errorMsg.textContent = '';
+        const dayToOpen = currentDay;
+        closeModal();
+        openDoor(dayToOpen);
+      } else {
+        playErrorSound();
+        errorMsg.textContent = 'Spróbuj jeszcze raz!';
+        modal.classList.add('shake');
+        setTimeout(() => modal.classList.remove('shake'), 450);
+        modalInput.select();
+      }
+    }
+
+    function openDoor(day) {
+      day = parseInt(day, 10);
+      if (opened.includes(day)) return;
+
+      opened.push(day);
+      saveProgress();
+
+      const door = document.querySelector(`.door[data-day="${day}"]`);
+      if (door) {
+        door.classList.remove('locked');
+        const lockIcon = door.querySelector('.lock-icon');
+        if (lockIcon) lockIcon.remove();
+
+        void door.offsetWidth;
+        door.classList.add('open');
+        playOpenSound();
+        launchConfetti(false);
+      }
+
+      const nextDay = getNextUnlockableDay();
+      const maxDateDay = getMaxAllowedDayByDate();
+      if (nextDay <= 24 && nextDay <= maxDateDay) {
+        const nextDoor = document.querySelector(`.door[data-day="${nextDay}"]`);
+        if (nextDoor && nextDoor.classList.contains('locked')) {
+          nextDoor.classList.remove('locked');
+          const nextLock = nextDoor.querySelector('.lock-icon');
+          if (nextLock) nextLock.remove();
+        }
+      }
+
+      if (opened.length >= 24) {
+        setTimeout(() => showFinalReward(), 1200);
+      }
+    }
+
+    // ========== FINAL REWARD ==========
+    const rewardOverlay = document.getElementById('reward-overlay');
+
+    function showFinalReward() {
+      playRewardSound();
+      launchConfetti(true);
+      rewardOverlay.classList.add('active');
+    }
+
+    document.getElementById('btn-reward-close').addEventListener('click', () => {
+      rewardOverlay.classList.remove('active');
+    });
+    rewardOverlay.addEventListener('click', (e) => {
+      if (e.target === rewardOverlay) rewardOverlay.classList.remove('active');
+    });
+
+    // ========== SNOW ==========
+    const snowCanvas = document.getElementById('snow-canvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+    function createSnowflakes() {
+      snowflakes = [];
+      const count = Math.min(120, Math.floor(window.innerWidth / 12));
+      for (let i = 0; i < count; i++) {
+        snowflakes.push({
+          x: Math.random() * snowCanvas.width,
+          y: Math.random() * snowCanvas.height,
+          r: Math.random() * 3 + 1.5,
+          speed: Math.random() * 1.5 + 0.5,
+          wind: Math.random() * 0.6 - 0.3,
+          opacity: Math.random() * 0.5 + 0.3
+        });
+      }
+    }
+    function drawSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      snowflakes.forEach(f => {
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(232, 244, 248,${f.opacity})`;
+        snowCtx.fill();
+        f.y += f.speed;
+        f.x += f.wind;
+        if (f.y > snowCanvas.height) { f.y = -10; f.x = Math.random() * snowCanvas.width; }
+        if (f.x > snowCanvas.width) f.x = 0;
+        if (f.x < 0) f.x = snowCanvas.width;
+      });
+      requestAnimationFrame(drawSnow);
+    }
+
+    // ========== CONFETTI ==========
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiActive = false;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti(big = false) {
+      resizeConfetti();
+      const count = big ? 200 : 90;
+      const colors = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#ff9a3c', '#d4af37', '#fff', '#ff69b4'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: confettiCanvas.width / 2 + (Math.random() - 0.5) * (big ? 450 : 200),
+          y: confettiCanvas.height / 2 - (big ? 30 : 60),
+          vx: (Math.random() - 0.5) * (big ? 20 : 13),
+          vy: Math.random() * -13 - (big ? 8 : 5),
+          w: Math.random() * 10 + 5,
+          h: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          rotSpeed: (Math.random() - 0.5) * 15,
+          life: 1
+        });
+      }
+      if (!confettiActive) {
+        confettiActive = true;
+        requestAnimationFrame(drawConfetti);
+      }
+    }
+
+    function drawConfetti() {
+      if (!confettiActive) return;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+      confettiParticles.forEach(p => {
+        if (p.life <= 0) return;
+        alive = true;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.rot += p.rotSpeed; p.life -= 0.009;
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rot * Math.PI) / 180);
+        confettiCtx.globalAlpha = Math.max(0, p.life);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      if (alive) requestAnimationFrame(drawConfetti);
+      else {
+        confettiActive = false;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // ========== INIT ==========
+    window.addEventListener('resize', () => {
+      resizeSnow(); createSnowflakes(); resizeConfetti();
+    });
+
+    buildLights();
+    buildCalendar();
+    resizeSnow();
+    createSnowflakes();
+    drawSnow();
+    resizeConfetti();
+    updateProgressDisplay();
+    updateAudioBtn();
+  </script>
+</body>
+</html>
