@@ -6,7 +6,6 @@
   <title>🎄 Świąteczny Kalendarz Adwentowy 🧮</title>
   <!-- Ikona strony (favicon) na pełnym, jednolitym tle -->
   <link rel="icon" type="image/png" href="ikona.png" />
-  <meta name="theme-color" content="#F5B346">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Mountains+of+Christmas:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -338,7 +337,70 @@
     .surprise-content .big-icon { font-size: 2.8rem; margin-bottom: 12px; }
     .surprise-content p { font-size: 1.1rem; line-height: 1.45; color: var(--snow); }
 
-    /* ===== LOCKED ALERT MODAL (środek ekranu, zamykany X, tło zablokowania) ===== */
+    /* ===== DIFFICULTY SELECTION MODAL (pierwsze wejście) ===== */
+    .difficulty-overlay {
+      position: fixed; inset: 0; background: rgba(5, 12, 22, 0.88);
+      backdrop-filter: blur(12px); z-index: 350;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; padding: 16px;
+    }
+    .difficulty-overlay.active { opacity: 1; visibility: visible; }
+
+    .difficulty-card {
+      background: linear-gradient(160deg, rgba(22, 42, 52, 0.95) 0%, rgba(15, 42, 31, 0.95) 100%);
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      padding: 30px 24px;
+      max-width: 440px; width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65), 0 0 35px rgba(212,175,55,0.22);
+    }
+    .difficulty-card h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.45rem;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+    .difficulty-card p {
+      font-size: 0.98rem;
+      color: rgba(232,244,248,0.85);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+    .difficulty-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .diff-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(212,175,55,0.45);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .diff-btn:hover {
+      background: rgba(212,175,55,0.22);
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+    .diff-btn span.diff-sub {
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: rgba(232,244,248,0.75);
+    }
+
+    /* ===== LOCKED ALERT MODAL (środek ekranu, zamykany X) ===== */
     .lock-modal-overlay {
       position: fixed; inset: 0; background: rgba(5, 12, 22, 0.82);
       backdrop-filter: blur(10px); z-index: 200;
@@ -395,6 +457,17 @@
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       font-size: 0.75rem; font-weight: 700; color: #fff;
       text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .status-meta {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .difficulty-badge {
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      color: var(--gold-light);
     }
     .btn-audio {
       background: var(--glass); border: 1px solid var(--glass-border);
@@ -472,13 +545,16 @@
     <p>Rozwiązuj zadania po kolei i odkrywaj niespodzianki!</p>
   </header>
 
-  <!-- Panel statusu: Licznik postępu i sterowanie audio -->
+  <!-- Panel statusu: Licznik postępu, poziom trudności i sterowanie audio -->
   <div class="status-panel">
     <div class="progress-wrap">
       <div class="progress-bar" id="progress-bar"></div>
       <div class="progress-text" id="progress-text">0 / 24 okienek</div>
     </div>
-    <button class="btn-audio" id="btn-audio" title="Włącz/Wyłącz dźwięk">🔊</button>
+    <div class="status-meta">
+      <span class="difficulty-badge" id="difficulty-badge">Poziom: Średni</span>
+      <button class="btn-audio" id="btn-audio" title="Włącz/Wyłącz dźwięk">🔊</button>
+    </div>
   </div>
 
   <div class="calendar-wrap">
@@ -488,6 +564,28 @@
   <footer>
     Wesołych Świąt! · Postęp zapisywany lokalnie
   </footer>
+
+  <!-- Modal wyboru poziomu trudności przy pierwszym wejściu -->
+  <div class="difficulty-overlay" id="difficulty-overlay">
+    <div class="difficulty-card">
+      <h2>Wybierz poziom trudności</h2>
+      <p>To Twoje pierwsze wejście do kalendarza! Wybierz poziom zadań matematycznych, z którymi chcesz zagrać:</p>
+      <div class="difficulty-options">
+        <button class="diff-btn" data-diff="easy">
+          🌟 Łatwy
+          <span class="diff-sub">Proste dodawanie, odejmowanie i podstawowe mnożenie</span>
+        </button>
+        <button class="diff-btn" data-diff="medium">
+          🎄 Średni
+          <span class="diff-sub">Działania mieszane, potęgi i pierwiastki</span>
+        </button>
+        <button class="diff-btn" data-diff="hard">
+          🔥 Trudny
+          <span class="diff-sub">Większe liczby, nawiasy, potęgi i pierwiastki sześcienne</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Locked Alert Modal (środek ekranu, zamykany X) -->
   <div class="lock-modal-overlay" id="lock-modal-overlay">
@@ -545,33 +643,93 @@
   </div>
 
   <script>
-    // ========== DATA ==========
-    const problems = [
-      { day: 1,  task: "7 + 5 = ?", answer: "12", hint: "Dodaj 7 + 3 = 10, potem +2." },
-      { day: 2,  task: "15 − 8 = ?", answer: "7", hint: "15 − 5 = 10, potem 10 − 3 = 7." },
-      { day: 3,  task: "6 × 4 = ?", answer: "24", hint: "6 + 6 + 6 + 6 = 24." },
-      { day: 4,  task: "36 ÷ 6 = ?", answer: "6", hint: "6 × 6 = 36." },
-      { day: 5,  task: "9 + 8 − 3 = ?", answer: "14", hint: "9 + 8 = 17, 17 − 3 = 14." },
-      { day: 6,  task: "5² = ?", answer: "25", hint: "5 do kwadratu to 5 × 5." },
-      { day: 7,  task: "48 ÷ 8 = ?", answer: "6", hint: "8 × 6 = 48." },
-      { day: 8,  task: "√49 = ?", answer: "7", hint: "Jaka liczba pomnożona przez siebie daje 49?" },
-      { day: 9,  task: "3 × 7 + 4 = ?", answer: "25", hint: "Mnożenie pierwsze: 21 + 4 = 25." },
-      { day: 10, task: "2³ = ?", answer: "8", hint: "2 do trzeciej potęgi to 2 × 2 × 2." },
-      { day: 11, task: "100 − 37 = ?", answer: "63", hint: "100 − 30 = 70, 70 − 7 = 63." },
-      { day: 12, task: "√81 = ?", answer: "9", hint: "9 × 9 = 81." },
-      { day: 13, task: "(12 + 8) ÷ 4 = ?", answer: "5", hint: "Nawias pierwszy: 20, 20 ÷ 4 = 5." },
-      { day: 14, task: "4³ = ?", answer: "64", hint: "4 do trzeciej potęgi to 4 × 4 × 4 = 16 × 4." },
-      { day: 15, task: "7 × 8 − 15 = ?", answer: "41", hint: "7 × 8 = 56, 56 − 15 = 41." },
-      { day: 16, task: "∛27 = ?", answer: "3", hint: "Jaka liczba pomnożona przez siebie trzy razy daje 27?" },
-      { day: 17, task: "5² + 3² = ?", answer: "34", hint: "25 + 9 = 34." },
-      { day: 18, task: "144 ÷ 12 = ?", answer: "12", hint: "12 × 12 = 144." },
-      { day: 19, task: "√64 + 6 = ?", answer: "14", hint: "√64 = 8, 8 + 6 = 14." },
-      { day: 20, task: "3⁴ = ?", answer: "81", hint: "3 do czwartej potęgi to 9 × 9 = 81." },
-      { day: 21, task: "(15 − 3) × 2 + 5 = ?", answer: "29", hint: "Nawias: 12, mnożenie: 24, dodawanie: 29." },
-      { day: 22, task: "∛64 = ?", answer: "4", hint: "4 do trzeciej potęgi: 4 × 4 × 4 = 64." },
-      { day: 23, task: "2⁵ − 7 = ?", answer: "25", hint: "2 do piątej potęgi: 32, 32 − 7 = 25." },
-      { day: 24, task: "√100 + ∛8 + 2² = ?", answer: "16", hint: "√100=10, ∛8=2, 2²=4. 10+2+4=16." }
-    ];
+    // ========== DATA BY DIFFICULTY ==========
+    const problemSets = {
+      easy: [
+        { day: 1,  task: "3 + 4 = ?", answer: "7", hint: "Dodaj 3 i 4." },
+        { day: 2,  task: "9 − 3 = ?", answer: "6", hint: "Od 9 odejmij 3." },
+        { day: 3,  task: "2 × 5 = ?", answer: "10", hint: "Dwie piątki to 10." },
+        { day: 4,  task: "12 ÷ 3 = ?", answer: "4", hint: "Ile trójek mieści się w 12?" },
+        { day: 5,  task: "6 + 5 = ?", answer: "11", hint: "6 + 4 = 10, potem +1." },
+        { day: 6,  task: "14 − 6 = ?", answer: "8", hint: "14 − 4 = 10, potem −2." },
+        { day: 7,  task: "3 × 4 = ?", answer: "12", hint: "3 + 3 + 3 + 3 = 12." },
+        { day: 8,  task: "18 ÷ 2 = ?", answer: "9", hint: "Połowa z 18." },
+        { day: 9,  task: "8 + 7 = ?", answer: "15", hint: "8 + 2 = 10, potem +5." },
+        { day: 10, task: "20 − 9 = ?", answer: "11", hint: "20 − 10 = 10, potem +1." },
+        { day: 11, task: "4 × 4 = ?", answer: "16", hint: "4 + 4 + 4 + 4 = 16." },
+        { day: 12, task: "15 ÷ 3 = ?", answer: "5", hint: "3 × 5 = 15." },
+        { day: 13, task: "11 + 6 = ?", answer: "17", hint: "11 + 6 = 17." },
+        { day: 14, task: "19 − 7 = ?", answer: "12", hint: "19 − 9 = 10, potem +2." },
+        { day: 15, task: "5 × 5 = ?", answer: "25", hint: "5 razy 5 to 25." },
+        { day: 16, task: "24 ÷ 4 = ?", answer: "6", hint: "4 × 6 = 24." },
+        { day: 17, task: "13 + 9 = ?", answer: "22", hint: "13 + 7 = 20, potem +2." },
+        { day: 18, task: "25 − 8 = ?", answer: "17", hint: "25 − 5 = 20, potem −3." },
+        { day: 19, task: "2 × 9 = ?", answer: "18", hint: "Podwojona 9 to 18." },
+        { day: 20, task: "30 ÷ 5 = ?", answer: "6", hint: "5 × 6 = 30." },
+        { day: 21, task: "16 + 8 = ?", answer: "24", hint: "16 + 4 = 20, potem +4." },
+        { day: 22, task: "28 − 9 = ?", answer: "19", hint: "28 − 10 = 18, potem +1." },
+        { day: 23, task: "3 × 7 = ?", answer: "21", hint: "3 × 7 = 21." },
+        { day: 24, task: "20 + 12 = ?", answer: "32", hint: "20 + 12 = 32." }
+      ],
+      medium: [
+        { day: 1,  task: "7 + 5 = ?", answer: "12", hint: "Dodaj 7 + 3 = 10, potem +2." },
+        { day: 2,  task: "15 − 8 = ?", answer: "7", hint: "15 − 5 = 10, potem 10 − 3 = 7." },
+        { day: 3,  task: "6 × 4 = ?", answer: "24", hint: "6 + 6 + 6 + 6 = 24." },
+        { day: 4,  task: "36 ÷ 6 = ?", answer: "6", hint: "6 × 6 = 36." },
+        { day: 5,  task: "9 + 8 − 3 = ?", answer: "14", hint: "9 + 8 = 17, 17 − 3 = 14." },
+        { day: 6,  task: "5² = ?", answer: "25", hint: "5 do kwadratu to 5 × 5." },
+        { day: 7,  task: "48 ÷ 8 = ?", answer: "6", hint: "8 × 6 = 48." },
+        { day: 8,  task: "√49 = ?", answer: "7", hint: "Jaka liczba pomnożona przez siebie daje 49?" },
+        { day: 9,  task: "3 × 7 + 4 = ?", answer: "25", hint: "Mnożenie pierwsze: 21 + 4 = 25." },
+        { day: 10, task: "2³ = ?", answer: "8", hint: "2 do trzeciej potęgi to 2 × 2 × 2." },
+        { day: 11, task: "100 − 37 = ?", answer: "63", hint: "100 − 30 = 70, 70 − 7 = 63." },
+        { day: 12, task: "√81 = ?", answer: "9", hint: "9 × 9 = 81." },
+        { day: 13, task: "(12 + 8) ÷ 4 = ?", answer: "5", hint: "Nawias pierwszy: 20, 20 ÷ 4 = 5." },
+        { day: 14, task: "4³ = ?", answer: "64", hint: "4 do trzeciej potęgi to 4 × 4 × 4 = 16 × 4." },
+        { day: 15, task: "7 × 8 − 15 = ?", answer: "41", hint: "7 × 8 = 56, 56 − 15 = 41." },
+        { day: 16, task: "∛27 = ?", answer: "3", hint: "Jaka liczba pomnożona przez siebie trzy razy daje 27?" },
+        { day: 17, task: "5² + 3² = ?", answer: "34", hint: "25 + 9 = 34." },
+        { day: 18, task: "144 ÷ 12 = ?", answer: "12", hint: "12 × 12 = 144." },
+        { day: 19, task: "√64 + 6 = ?", answer: "14", hint: "√64 = 8, 8 + 6 = 14." },
+        { day: 20, task: "3⁴ = ?", answer: "81", hint: "3 do czwartej potęgi to 9 × 9 = 81." },
+        { day: 21, task: "(15 − 3) × 2 + 5 = ?", answer: "29", hint: "Nawias: 12, mnożenie: 24, dodawanie: 29." },
+        { day: 22, task: "∛64 = ?", answer: "4", hint: "4 do trzeciej potęgi: 4 × 4 × 4 = 64." },
+        { day: 23, task: "2⁵ − 7 = ?", answer: "25", hint: "2 do piątej potęgi: 32, 32 − 7 = 25." },
+        { day: 24, task: "√100 + ∛8 + 2² = ?", answer: "16", hint: "√100=10, ∛8=2, 2²=4. 10+2+4=16." }
+      ],
+      hard: [
+        { day: 1,  task: "14 × 3 − 9 = ?", answer: "33", hint: "42 − 9 = 33." },
+        { day: 2,  task: "125 ÷ 5 + 18 = ?", answer: "43", hint: "25 + 18 = 43." },
+        { day: 3,  task: "6³ − 16 = ?", answer: "200", hint: "216 − 16 = 200." },
+        { day: 4,  task: "(24 + 36) ÷ 6 = ?", answer: "10", hint: "60 ÷ 6 = 10." },
+        { day: 5,  task: "√144 + 3³ = ?", answer: "39", hint: "12 + 27 = 39." },
+        { day: 6,  task: "15 × 4 − 12 = ?", answer: "48", hint: "60 − 12 = 48." },
+        { day: 7,  task: "∛125 × 8 = ?", answer: "40", hint: "5 × 8 = 40." },
+        { day: 8,  task: "9² − 29 = ?", answer: "52", hint: "81 − 29 = 52." },
+        { day: 9,  task: "(45 − 17) × 2 = ?", answer: "56", hint: "28 × 2 = 56." },
+        { day: 10, task: "√169 + ∛64 = ?", answer: "17", hint: "13 + 4 = 17." },
+        { day: 11, task: "2⁶ − 14 = ?", answer: "50", hint: "64 − 14 = 50." },
+        { day: 12, task: "18 × 5 − 25 = ?", answer: "65", hint: "90 − 25 = 65." },
+        { day: 13, task: "(81 ÷ 9)³ ÷ 9 = ?", answer: "81", hint: "9³ = 729, 729 ÷ 9 = 81." },
+        { day: 14, task: "√225 + 4³ = ?", answer: "79", hint: "15 + 64 = 79." },
+        { day: 15, task: "16 × 6 − 36 = ?", answer: "60", hint: "96 − 36 = 60." },
+        { day: 16, task: "∛216 + 5² = ?", answer: "31", hint: "6 + 25 = 31." },
+        { day: 17, task: "(32 + 28) × 3 − 20 = ?", answer: "160", hint: "60 × 3 − 20 = 160." },
+        { day: 18, task: "7³ − 243 = ?", answer: "100", hint: "343 − 243 = 100." },
+        { day: 19, task: "√196 + 3⁴ = ?", answer: "95", hint: "14 + 81 = 95." },
+        { day: 20, task: "196 ÷ 7 + 2⁵ = ?", answer: "60", hint: "28 + 32 = 60." },
+        { day: 21, task: "(18 + 12) × 4 − 20 = ?", answer: "100", hint: "30 × 4 − 20 = 100." },
+        { day: 22, task: "∛512 + 12² = ?", answer: "152", hint: "8 + 144 = 152." },
+        { day: 23, task: "5⁴ − 525 = ?", answer: "100", hint: "625 − 525 = 100." },
+        { day: 24, task: "√256 + ∛729 + 4³ = ?", answer: "89", hint: "16 + 9 + 64 = 89." }
+      ]
+    };
+
+    const difficultyLabels = {
+      easy: "Łatwy",
+      medium: "Średni",
+      hard: "Trudny"
+    };
 
     const surprises = [
       { day: 1,  text: "🎄 Wesołego Adwentu! Życzymy dużo radości i spokoju." },
@@ -617,6 +775,8 @@
     // ========== STATE ==========
     let opened = [];
     let audioEnabled = true;
+    let difficulty = null;
+
     try {
       const raw = JSON.parse(localStorage.getItem('adventOpenedV2') || '[]');
       if (Array.isArray(raw)) {
@@ -626,9 +786,18 @@
       if (rawAudio !== null) {
         audioEnabled = rawAudio === 'true';
       }
+      const rawDiff = localStorage.getItem('adventDifficultyV2');
+      if (rawDiff && problemSets[rawDiff]) {
+        difficulty = rawDiff;
+      }
     } catch (e) {
       opened = [];
       audioEnabled = true;
+      difficulty = null;
+    }
+
+    function getProblems() {
+      return problemSets[difficulty] || problemSets.medium;
     }
 
     let currentDay = null;
@@ -692,7 +861,11 @@
         .sort((a, b) => a - b);
       localStorage.setItem('adventOpenedV2', JSON.stringify(opened));
       localStorage.setItem('adventAudioV2', audioEnabled);
+      if (difficulty) {
+        localStorage.setItem('adventDifficultyV2', difficulty);
+      }
       updateProgressDisplay();
+      updateDifficultyBadge();
     }
 
     function getNextUnlockableDay() {
@@ -770,6 +943,33 @@
       progressText.textContent = `${count} / 24 okienek`;
     }
 
+    function updateDifficultyBadge() {
+      const badge = document.getElementById('difficulty-badge');
+      const key = difficulty || 'medium';
+      badge.textContent = `Poziom: ${difficultyLabels[key]}`;
+    }
+
+    // ========== DIFFICULTY MODAL (FIRST VISIT) ==========
+    const difficultyOverlay = document.getElementById('difficulty-overlay');
+
+    function showDifficultyModalIfFirstVisit() {
+      if (!difficulty) {
+        difficultyOverlay.classList.add('active');
+      }
+    }
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = btn.dataset.diff;
+        if (problemSets[chosen]) {
+          difficulty = chosen;
+          saveProgress();
+          difficultyOverlay.classList.remove('active');
+          playClickSound();
+        }
+      });
+    });
+
     // ========== AUDIO CONTROL ==========
     const btnAudio = document.getElementById('btn-audio');
     function updateAudioBtn() {
@@ -790,12 +990,15 @@
       footerClicks++;
       clearTimeout(footerClickTimer);
       if (footerClicks >= 3) {
-        if (confirm('🚀 TAJNY RESET! Czy na pewno wyczyścić cały postęp kalendarza?')) {
+        if (confirm('🚀 TAJNY RESET! Czy na pewno wyczyścić cały postęp kalendarza i wybór poziomu trudności?')) {
           opened = [];
+          difficulty = null;
+          localStorage.removeItem('adventDifficultyV2');
           saveProgress();
           buildCalendar();
           buildLights();
           playRewardSound();
+          showDifficultyModalIfFirstVisit();
         }
         footerClicks = 0;
       } else {
@@ -828,6 +1031,7 @@
       if (clickLock) return;
       const rewardEl = document.getElementById('reward-overlay');
       if (
+        difficultyOverlay.classList.contains('active') ||
         overlay.classList.contains('active') ||
         lockModalOverlay.classList.contains('active') ||
         (rewardEl && rewardEl.classList.contains('active'))
@@ -875,7 +1079,7 @@
       currentDay = parseInt(day, 10);
       isSurpriseView = false;
       modal.classList.remove('surprise-view');
-      const prob = problems.find(p => p.day === currentDay);
+      const prob = getProblems().find(p => p.day === currentDay);
       modalTitle.textContent = `Dzień ${currentDay} (Zadanie)`;
       modalIcon.textContent = '🧮';
       modalTask.textContent = prob.task;
@@ -920,7 +1124,7 @@
 
     function checkAnswer() {
       if (currentDay === null || isSurpriseView) return;
-      const prob = problems.find(p => p.day === currentDay);
+      const prob = getProblems().find(p => p.day === currentDay);
       if (!prob) return;
 
       const userAns = normalizeAnswer(modalInput.value);
@@ -1102,7 +1306,9 @@
     drawSnow();
     resizeConfetti();
     updateProgressDisplay();
+    updateDifficultyBadge();
     updateAudioBtn();
+    showDifficultyModalIfFirstVisit();
   </script>
 </body>
 </html>
